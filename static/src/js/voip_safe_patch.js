@@ -1,37 +1,88 @@
 /**
- * Monkey Patch para Node.prototype.removeChild
- * 
- * Este parche previene errores cuando se intenta eliminar nodos
- * que ya no existen en el DOM, especialmente útil en el widget VoIP.
- * 
- * Compatible con Odoo 15 y 16.
+ * PATCH FINAL: Interceptar con la estructura correcta del error
  */
 
+console.log('🚀 PATCH FINAL: ===== PATCH DEFINITIVO PARA VOIP =====');
+
+// PATCH App.handleError con la estructura correcta
 (function() {
-    'use strict';
+    function patchOwlHandleError() {
+        console.log('🚀 PATCH FINAL: Patcheando App.handleError...');
+        
+        if (window.odoo && window.odoo.loader) {
+            const modules = window.odoo.loader.modules;
+            for (let [name, module] of modules) {
+                if (module && module.App && module.App.prototype && module.App.prototype.handleError) {
+                    console.log('🚀 PATCH FINAL: App.handleError encontrado');
+                    
+                    const originalHandleError = module.App.prototype.handleError;
+                    module.App.prototype.handleError = function(error) {
+                        console.log('📞 PATCH FINAL: ¡¡¡App.handleError interceptado!!!');
+                        console.log('📞 PATCH FINAL: error completo:', error);
+                        console.log('📞 PATCH FINAL: error.error:', error?.error);
+                        console.log('📞 PATCH FINAL: error.error.message:', error?.error?.message);
+                        
+                        // Verificar la estructura correcta: error.error.message
+                        if (error?.error?.message && error.error.message.includes('removeChild')) {
+                            console.log('📞 PATCH FINAL: ¡¡¡ERROR DE REMOVECHILD DETECTADO Y SILENCIADO!!!');
+                            console.log('📞 PATCH FINAL: NO se mostrará el modal de error');
+                            return; // SILENCIAR COMPLETAMENTE
+                        }
+                        
+                        // También verificar si error.error es NotFoundError
+                        if (error?.error && error.error.name === 'NotFoundError') {
+                            console.log('📞 PATCH FINAL: ¡¡¡NOTFOUNDERROR DETECTADO Y SILENCIADO!!!');
+                            console.log('📞 PATCH FINAL: NO se mostrará el modal de error');
+                            return; // SILENCIAR COMPLETAMENTE
+                        }
+                        
+                        // Para otros errores, comportamiento normal
+                        console.log('📞 PATCH FINAL: Error diferente, permitiendo normal');
+                        return originalHandleError.call(this, error);
+                    };
+                    
+                    console.log('🚀 PATCH FINAL: App.handleError patcheado correctamente');
+                    break;
+                }
+            }
+        }
+    }
     
-    // Guardar la función original
+    if (document.readyState === 'complete') {
+        patchOwlHandleError();
+    } else {
+        window.addEventListener('load', patchOwlHandleError);
+    }
+})();
+
+// BACKUP: Patch del removeChild
+(function() {
     const originalRemoveChild = Node.prototype.removeChild;
     
-    // Aplicar el monkey patch
     Node.prototype.removeChild = function(child) {
         try {
-            // Verificar si el nodo hijo existe en este nodo padre
-            if (this.contains && this.contains(child)) {
-                return originalRemoveChild.call(this, child);
-            } else {
-                // El nodo no existe, no lanzar error
-                console.warn('SafeRemoveChild: error capturado y evitado - nodo no encontrado en el DOM');
-                return child; // Retornar el nodo como si se hubiera eliminado correctamente
+            if (!child || !child.parentNode || child.parentNode !== this) {
+                console.log('📞 PATCH FINAL: removeChild corrigiendo parentNode');
+                if (child && child.parentNode) {
+                    return child.parentNode.removeChild(child);
+                }
+                return child || null;
             }
+            return originalRemoveChild.call(this, child);
         } catch (error) {
-            // Capturar cualquier otro error inesperado
-            console.warn('SafeRemoveChild: error capturado y evitado -', error.message);
-            return child;
+            console.log('📞 PATCH FINAL: removeChild error silenciado');
+            return child || null;
         }
     };
-    
-    // Log de confirmación
-    console.log('SafeRemoveChild: Monkey patch aplicado correctamente');
-    
-})(); 
+})();
+
+// BACKUP: Promise rejections
+window.addEventListener('unhandledrejection', function(event) {
+    if (event.reason?.message?.includes('owl lifecycle') ||
+        event.reason?.error?.message?.includes('removeChild')) {
+        console.log('📞 PATCH FINAL: Promise rejection silenciada');
+        event.preventDefault();
+    }
+});
+
+console.log('🚀 PATCH FINAL: ===== PATCH DEFINITIVO ACTIVADO =====');

@@ -1,26 +1,23 @@
 {
     'name': 'Monkey Patch RemoveChild',
-    'version': '1.0.0',
-    'category': 'Technical/Tools',
-    'summary': 'Parche para evitar error removeChild en llamadas VoIP',
-    'description': """
-        Parche para evitar error 'removeChild' en llamadas VoIP (Odoo Owl).
-        
-        Este módulo aplica un monkey patch al método Node.prototype.removeChild
-        para prevenir errores cuando se intenta eliminar nodos que ya no existen
-        en el DOM, especialmente útil en el widget VoIP de Odoo.
-    """,
-    'author': 'CS',
-    'website': '',
-    'depends': ['web'],
-    'data': [],
+    'version': '1.0',
+    'summary': 'Patch preventivo para errores VText$1.remove de Owl',
+    'category': 'Technical',
+    'author': 'Cositt Technology',
+    'website': 'https://cositt.net',
+    'depends': ['base', 'web'],  # AÑADIR WEB como dependencia
     'assets': {
+        'web.assets_common': [
+            'cs_monkey_patch_removechild/static/src/js/voip_safe_patch.js',
+        ],
         'web.assets_backend': [
-            'cs_Monkey_patch_RemoveChild/static/src/js/voip_safe_patch.js',
+            'cs_monkey_patch_removechild/static/src/js/voip_safe_patch.js',
+        ],
+        'web.assets_frontend': [
+            'cs_monkey_patch_removechild/static/src/js/voip_safe_patch.js',
         ],
     },
     'installable': True,
-    'auto_install': False,
     'application': False,
-    'license': 'LGPL-3',
-} 
+    'auto_install': False,  # Cambiar a False para evitar problemas
+}
